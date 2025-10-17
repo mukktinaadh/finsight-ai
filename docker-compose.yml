@@ -1,0 +1,172 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    platform: linux/arm64
+    container_name: finsight-postgres
+    environment:
+      POSTGRES_DB: finsight
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    platform: linux/arm64
+    container_name: finsight-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Lightweight Kafka alternative using RedPanda
+  kafka:
+    image: redpandadata/redpanda:v23.2.14
+    platform: linux/arm64
+    container_name: finsight-kafka
+    command:
+      - redpanda start
+      - --smp 1
+      - --overprovisioned
+      - --kafka-addr internal://0.0.0.0:29092,external://0.0.0.0:9092
+      - --advertise-kafka-addr internal://kafka:29092,external://localhost:9092
+      - --pandaproxy-addr internal://0.0.0.0:8082,external://0.0.0.0:18082
+      - --advertise-pandaproxy-addr internal://kafka:8082,external://localhost:18082
+      - --schema-registry-addr internal://0.0.0.0:8081,external://0.0.0.0:18081
+      - --rpc-addr kafka:33145
+      - --advertise-rpc-addr kafka:33145
+    ports:
+      - "9092:9092"
+      - "18081:18081"
+      - "18082:18082"
+    volumes:
+      - kafka-data:/var/lib/redpanda/data
+
+  # MLflow Tracking Server
+  mlflow:
+    image: python:3.11-slim
+    platform: linux/arm64
+    container_name: finsight-mlflow
+    command: >
+      bash -c "
+        pip install mlflow psycopg2-binary &&
+        mlflow server 
+          --backend-store-uri postgresql://postgres:postgres123@postgres:5432/mlflow 
+          --default-artifact-root ./mlruns 
+          --host 0.0.0.0 
+          --port 5000
+      "
+    ports:
+      - "5001:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - mlflow-data:/mlruns
+
+  # FastAPI Service
+  api:
+    build: 
+      context: .
+      dockerfile: services/api/Dockerfile
+      platforms:
+        - linux/arm64
+    container_name: finsight-api
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres123@postgres:5432/finsight
+      - REDIS_URL=redis://redis:6379/0
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      - JWT_SECRET_KEY=dev-secret-key
+      - MODEL_PATH=/app/models
+    volumes:
+      - ./models:/app/models:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Transaction Producer
+  producer:
+    build:
+      context: .
+      dockerfile: services/producer/Dockerfile
+      platforms:
+        - linux/arm64
+    container_name: finsight-producer
+    environment:
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      - KAFKA_TOPIC=transactions
+      - TRANSACTION_RATE=50
+    depends_on:
+      - kafka
+    restart: unless-stopped
+
+  # Simple web dashboard
+  dashboard:
+    image: nginx:alpine
+    platform: linux/arm64
+    container_name: finsight-dashboard
+    ports:
+      - "3000:80"
+    volumes:
+      - ./dashboards/simple:/usr/share/nginx/html
+    depends_on:
+      - api
+
+  # Prometheus
+  prometheus:
+    image: prom/prometheus:latest
+    platform: linux/arm64
+    container_name: finsight-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+
+  # Grafana
+  grafana:
+    image: grafana/grafana:latest
+    platform: linux/arm64
+    container_name: finsight-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+    volumes:
+      - grafana-data:/var/lib/grafana
+
+volumes:
+  postgres-data:
+  redis-data:
+  kafka-data:
+  mlflow-data:
+  prometheus-data:
+  grafana-data:

@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinSight AI - Fraud Detection Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f5f5f7;
+            color: #1d1d1f;
+        }
+
+        .header {
+            background-color: #000;
+            color: #fff;
+            padding: 1rem 0;
+            text-align: center;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #007AFF;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 1rem;
+            color: #8E8E93;
+        }
+
+        .fraud-alert {
+            background: #FF3B30;
+            color: white;
+        }
+
+        .fraud-alert .stat-number {
+            color: white;
+        }
+
+        .actions {
+            background: #fff;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+        }
+
+        .btn {
+            background: #007AFF;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            margin: 0.5rem;
+            transition: background-color 0.2s;
+        }
+
+        .btn:hover {
+            background: #0051D0;
+        }
+
+        .btn-secondary {
+            background: #8E8E93;
+        }
+
+        .btn-secondary:hover {
+            background: #6D6D70;
+        }
+
+        .transaction-form {
+            background: #fff;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #D1D1D6;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        .result {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .result.success {
+            background: #D1F2EB;
+            border: 1px solid #52C41A;
+            color: #389E0D;
+        }
+
+        .result.danger {
+            background: #FFE6E6;
+            border: 1px solid #FF4D4F;
+            color: #CF1322;
+        }
+
+        .links {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .link-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            text-decoration: none;
+            color: inherit;
+            transition: transform 0.2s;
+        }
+
+        .link-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .link-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .link-desc {
+            color: #8E8E93;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🔍 FinSight AI - Fraud Detection Dashboard</h1>
+        <p>Real-time financial transaction monitoring</p>
+    </div>
+
+    <div class="container">
+        <!-- Statistics -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number" id="totalTransactions">1,247</div>
+                <div class="stat-label">Total Transactions</div>
+            </div>
+            <div class="stat-card fraud-alert">
+                <div class="stat-number" id="fraudDetected">23</div>
+                <div class="stat-label">Fraud Detected</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="avgResponseTime">24ms</div>
+                <div class="stat-label">Avg Response Time</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="systemUptime">99.9%</div>
+                <div class="stat-label">System Uptime</div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="actions">
+            <h2>Quick Actions</h2>
+            <button class="btn" onclick="runDemo()">🎬 Run Demo</button>
+            <button class="btn" onclick="viewMetrics()">📊 View Metrics</button>
+            <button class="btn btn-secondary" onclick="openGrafana()">📈 Grafana Dashboard</button>
+            <button class="btn btn-secondary" onclick="openMLflow()">🤖 MLflow Tracking</button>
+        </div>
+
+        <!-- Transaction Testing -->
+        <div class="transaction-form">
+            <h2>Test Transaction Scoring</h2>
+            <form id="transactionForm">
+                <div class="form-group">
+                    <label for="userId">User ID</label>
+                    <input type="text" id="userId" value="user_12345" required>
+                </div>
+                <div class="form-group">
+                    <label for="amount">Amount ($)</label>
+                    <input type="number" id="amount" value="250.00" step="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label for="merchant">Merchant</label>
+                    <input type="text" id="merchant" value="Test Merchant" required>
+                </div>
+                <div class="form-group">
+                    <label for="location">Location</label>
+                    <input type="text" id="location" value="San Francisco, CA" required>
+                </div>
+                <button type="submit" class="btn">🔍 Score Transaction</button>
+            </form>
+
+            <div id="result" class="result">
+                <!-- Results will be displayed here -->
+            </div>
+        </div>
+
+        <!-- Quick Links -->
+        <div class="links">
+            <a href="http://localhost:8000/docs" class="link-card" target="_blank">
+                <div class="link-title">📚 API Documentation</div>
+                <div class="link-desc">Interactive API docs and testing</div>
+            </a>
+            <a href="http://localhost:3001" class="link-card" target="_blank">
+                <div class="link-title">📈 Grafana</div>
+                <div class="link-desc">System monitoring and metrics</div>
+            </a>
+            <a href="http://localhost:5000" class="link-card" target="_blank">
+                <div class="link-title">🤖 MLflow</div>
+                <div class="link-desc">Model tracking and experiments</div>
+            </a>
+            <a href="http://localhost:9090" class="link-card" target="_blank">
+                <div class="link-title">🎯 Prometheus</div>
+                <div class="link-desc">Metrics collection</div>
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // Update stats periodically
+        function updateStats() {
+            // Simulate real-time updates
+            const totalTxns = document.getElementById('totalTransactions');
+            const fraudDetected = document.getElementById('fraudDetected');
+            const avgResponse = document.getElementById('avgResponseTime');
+
+            // Add some randomness to simulate real data
+            if (totalTxns) {
+                const current = parseInt(totalTxns.textContent.replace(/,/g, ''));
+                totalTxns.textContent = (current + Math.floor(Math.random() * 5)).toLocaleString();
+            }
+
+            if (fraudDetected && Math.random() < 0.1) {
+                const current = parseInt(fraudDetected.textContent);
+                fraudDetected.textContent = current + 1;
+            }
+
+            if (avgResponse) {
+                const base = 24;
+                const variance = Math.floor(Math.random() * 10 - 5);
+                avgResponse.textContent = `${base + variance}ms`;
+            }
+        }
+
+        // Test transaction scoring
+        document.getElementById('transactionForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const formData = {
+                user_id: document.getElementById('userId').value,
+                amount: parseFloat(document.getElementById('amount').value),
+                merchant: document.getElementById('merchant').value,
+                location: document.getElementById('location').value,
+                timestamp: new Date().toISOString()
+            };
+
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = 'Scoring transaction...';
+            resultDiv.style.display = 'block';
+            resultDiv.className = 'result';
+
+            try {
+                // Get auth token
+                const tokenResponse = await fetch('http://localhost:8000/auth/token', {
+                    method: 'POST'
+                });
+                const tokenData = await tokenResponse.json();
+
+                // Score transaction
+                const response = await fetch('http://localhost:8000/transactions/score', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${tokenData.access_token}`
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    const fraudScore = (result.fraud_score * 100).toFixed(1);
+                    const riskClass = result.fraud_score > 0.7 ? 'danger' : 'success';
+
+                    resultDiv.innerHTML = `
+                        <h3>🎯 Fraud Analysis Complete</h3>
+                        <p><strong>Transaction ID:</strong> ${result.transaction_id}</p>
+                        <p><strong>Fraud Score:</strong> ${fraudScore}%</p>
+                        <p><strong>Risk Level:</strong> ${result.risk_level}</p>
+                        <p><strong>Decision:</strong> ${result.decision}</p>
+                        <p><strong>Processing Time:</strong> ${result.processing_time_ms.toFixed(1)}ms</p>
+                        <p><strong>Risk Factors:</strong> ${result.risk_factors.join(', ') || 'None detected'}</p>
+                    `;
+                    resultDiv.className = `result ${riskClass}`;
+                } else {
+                    throw new Error('API request failed');
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <h3>❌ Error</h3>
+                    <p>Could not connect to the API. Please ensure the FinSight AI service is running.</p>
+                    <p>Run: <code>make start</code></p>
+                `;
+                resultDiv.className = 'result danger';
+            }
+        });
+
+        // Quick action functions
+        function runDemo() {
+            alert('Demo will run in the terminal. Check your console for output!');
+            // In a real implementation, this would trigger the demo script
+        }
+
+        function viewMetrics() {
+            window.open('http://localhost:9090', '_blank');
+        }
+
+        function openGrafana() {
+            window.open('http://localhost:3001', '_blank');
+        }
+
+        function openMLflow() {
+            window.open('http://localhost:5000', '_blank');
+        }
+
+        // Start periodic updates
+        setInterval(updateStats, 5000);
+        updateStats(); // Initial update
+    </script>
+</body>
+</html>
