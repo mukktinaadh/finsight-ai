@@ -420,12 +420,6 @@ This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) 
 
 ---
 
-## 📞 Support
-
-- 🐛 **Issues**: [GitHub Issues](https://github.com/Himavant1724/finsight-ai/issues)
-- 💬 **Discussions**: [GitHub Discussions](https://github.com/Himavant1724/finsight-ai/discussions)
-- 📧 **Email**: support@finsight-ai.com
-- 📖 **Documentation**: Full docs available in `docs/` directory
 
 ---
 
